@@ -44,6 +44,10 @@ python main.py
 ```
 
 ## Si falla la compilación
-Abre la ejecución fallida en Actions, expande el paso **Compilar APK con Buildozer**
-y copia el último bloque del error. El error concreto es necesario para corregirlo;
-no cambies varias versiones al azar.
+
+En Actions, abre la ejecución fallida. En Artifacts descarga Registro-Calculadora.
+Busca el error anterior a `# Command failed` en compilacion.log. Si falló la preparación,
+abre el primer paso rojo y copia el mensaje. Omite credenciales y variables del entorno.
+
+El flujo descarga python-for-android v2026.05.09 en .p4a. Para compilar localmente en Linux,
+ejecuta el mismo comando git clone del flujo antes de usar Buildozer.
