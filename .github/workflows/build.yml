@@ -1,3 +1,4 @@
+
 name: Crear APK Android
 
 on:
@@ -42,6 +43,27 @@ jobs:
           python -m pip install "buildozer==1.6.0" "Cython==0.29.34" "setuptools<81" wheel
           git clone --depth 1 --branch v2026.05.09 https://github.com/kivy/python-for-android.git .p4a
 
+      - name: Instalar Android SDK 35 y comprobar AIDL
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$RUNNER_TEMP/sdk.log") 2>&1
+          SDK="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK"
+          cp -rL "$ANDROID_HOME/cmdline-tools/latest" "$SDK/tools"
+          cp -r "$ANDROID_HOME/licenses" "$SDK/"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -s "$SDK/platforms/android-35/android.jar"
+          test -x "$SDK/build-tools/35.0.0/aidl"
+          test -x "$SDK/build-tools/35.0.0/aapt2"
+          echo "Build-Tools 35.0.0 y AIDL instalados"
+          # Solo modifica la copia temporal de GitHub Actions.
+          sed -i -E '/^[[:space:]]*(android\.sdk_path|android\.skip_update|p4a\.source_dir)[[:space:]]*=/d' buildozer.spec
+          sed -i "/^\[app\]/a android.sdk_path = $SDK\nandroid.skip_update = True\np4a.source_dir = $GITHUB_WORKSPACE/.p4a" buildozer.spec
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
       - name: Compilar APK
         shell: bash
         run: |
@@ -53,7 +75,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Registro-Calculadora
-          path: ${{ runner.temp }}/compilacion.log
+          path: |
+            ${{ runner.temp }}/sdk.log
+            ${{ runner.temp }}/compilacion.log
           if-no-files-found: warn
           retention-days: 7
 
