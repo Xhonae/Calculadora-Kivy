@@ -1,10 +1,12 @@
-
 name: Crear APK Android
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -29,18 +31,31 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            git zip unzip autoconf libtool \
+            git zip unzip build-essential autoconf automake libtool libtool-bin autopoint gettext \
             pkg-config zlib1g-dev libncurses5-dev \
             libncursesw5-dev libtinfo6 cmake \
-            libffi-dev libssl-dev libltdl-dev
+            libffi-dev libssl-dev libltdl-dev ccache patch
 
-      - name: Instalar Buildozer
+      - name: Preparar compilador Android
         run: |
-          python -m pip install --upgrade pip
-          pip install buildozer==1.5.0 Cython==0.29.36
+          python -m py_compile main.py
+          python -m pip install "buildozer==1.6.0" "Cython==0.29.34" "setuptools<81" wheel
+          git clone --depth 1 --branch v2026.05.09 https://github.com/kivy/python-for-android.git .p4a
 
       - name: Compilar APK
-        run: buildozer android debug
+        shell: bash
+        run: |
+          set -eo pipefail
+          buildozer -v android debug 2>&1 | tee "$RUNNER_TEMP/compilacion.log"
+
+      - name: Guardar diagnóstico si falla la compilación
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Registro-Calculadora
+          path: ${{ runner.temp }}/compilacion.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
